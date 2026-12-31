@@ -219,7 +219,7 @@
       clearInterval(timerInterval);
       const item = questions[round];
       const distractors = shuffled(countries.filter(entry => entry.capital !== item.capital))
-        .slice(0, 3)
+        .slice(0, 5)
         .map(entry => entry.capital);
       const choices = shuffled([item.capital, ...distractors]);
       roundLabel.textContent = `Question ${round + 1} of 10`;
