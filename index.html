@@ -80,6 +80,7 @@
     .option:has(input:checked) { border-color: #426de0; background: #f1f5ff; }
     .option:has(input:focus-visible) { outline: 3px solid #9db5ff; outline-offset: 2px; }
     .option input { width: 18px; height: 18px; margin: 0; accent-color: #426de0; }
+    .timer { margin: 14px 0 0; color: #52617b; font-size: .9rem; font-weight: 650; text-align: center; }
     .actions { display: flex; justify-content: flex-end; margin-top: 24px; }
 
     button {
@@ -125,6 +126,7 @@
       <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
       <h2 class="question" id="question"></h2>
       <div class="options" id="options" role="group" aria-label="Choose one capital"></div>
+      <p class="timer" id="timer" role="timer" aria-live="off"></p>
       <div class="actions"><button id="next-button" type="button" disabled>Next question</button></div>
     </section>
     <section id="results" class="result" hidden>
@@ -184,10 +186,14 @@
     const progressFill = document.querySelector("#progress-fill");
     const question = document.querySelector("#question");
     const options = document.querySelector("#options");
+    const timer = document.querySelector("#timer");
     const nextButton = document.querySelector("#next-button");
     const answers = [];
     let questions = [];
     let round = 0;
+    let timerInterval;
+    let questionDeadline;
+    const questionTimeLimit = 30;
 
     function shuffled(items) {
       const copy = [...items];
@@ -199,6 +205,7 @@
     }
 
     function startGame() {
+      clearInterval(timerInterval);
       questions = shuffled(countries).slice(0, 10);
       answers.length = 0;
       round = 0;
@@ -209,6 +216,7 @@
     }
 
     function showQuestion() {
+      clearInterval(timerInterval);
       const item = questions[round];
       const distractors = shuffled(countries.filter(entry => entry.capital !== item.capital))
         .slice(0, 3)
@@ -242,10 +250,34 @@
 
       nextButton.textContent = round === 9 ? "See my results" : "Next question";
       nextButton.disabled = true;
+      questionDeadline = Date.now() + questionTimeLimit * 1000;
+      updateTimer();
+      timerInterval = setInterval(updateTimer, 250);
       options.querySelector("input").focus();
     }
 
+    function updateTimer() {
+      const remaining = Math.max(0, Math.ceil((questionDeadline - Date.now()) / 1000));
+      timer.textContent = `Time remaining: ${remaining} ${remaining === 1 ? "second" : "seconds"}`;
+      if (remaining === 0) {
+        const selected = options.querySelector("input:checked");
+        advanceQuestion(selected ? selected.value : null);
+      }
+    }
+
+    function advanceQuestion(answer) {
+      clearInterval(timerInterval);
+      answers.push(answer);
+      if (round === 9) {
+        showResults();
+        return;
+      }
+      round += 1;
+      showQuestion();
+    }
+
     function showResults() {
+      clearInterval(timerInterval);
       const correct = answers.filter((answer, index) => answer === questions[index].capital).length;
       const percentage = Math.round((correct / questions.length) * 100);
       game.hidden = true;
@@ -255,7 +287,7 @@
       document.querySelector("#review").innerHTML = questions.map((item, index) => {
         const answer = answers[index];
         const isCorrect = answer === item.capital;
-        const status = isCorrect ? "Correct" : `Your answer: ${answer}`;
+        const status = isCorrect ? "Correct" : answer === null ? "No answer (time expired)" : `Your answer: ${answer}`;
         return `<li><strong>${item.country}</strong> — ${item.capital}<br><span class="${isCorrect ? "correct" : "incorrect"}">${status}</span></li>`;
       }).join("");
       document.querySelector("#restart-button").focus();
@@ -264,13 +296,7 @@
     nextButton.addEventListener("click", () => {
       const selected = options.querySelector("input:checked");
       if (!selected) return;
-      answers.push(selected.value);
-      if (round === 9) {
-        showResults();
-        return;
-      }
-      round += 1;
-      showQuestion();
+      advanceQuestion(selected.value);
     });
 
     document.querySelector("#start-button").addEventListener("click", startGame);
