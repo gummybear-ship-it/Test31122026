@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Capital Quest</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17243b;
+      background: #f4f7fb;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at 15% 10%, #e8f0ff, transparent 35%), #f4f7fb;
+    }
+
+    .card {
+      width: min(100%, 560px);
+      padding: clamp(24px, 6vw, 44px);
+      border: 1px solid #e3e9f2;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 20px 60px #253c6414;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #526d9c;
+      font-size: .78rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.05em; }
+    .intro, .hint { color: #63718a; line-height: 1.6; }
+    .intro { margin: 14px 0 28px; }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 10px;
+      color: #52617b;
+      font-size: .9rem;
+      font-weight: 650;
+    }
+
+    .progress-track { height: 8px; overflow: hidden; border-radius: 99px; background: #e9eef6; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: #426de0; transition: width 180ms ease; }
+    .question { margin: 28px 0 20px; font-size: 1.35rem; line-height: 1.35; }
+
+    .options { display: grid; gap: 10px; }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 58px;
+      padding: 13px 16px;
+      border: 1px solid #dfe6f0;
+      border-radius: 13px;
+      color: #263650;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .option:hover { border-color: #9aafe5; background: #f8faff; }
+    .option:has(input:checked) { border-color: #426de0; background: #f1f5ff; }
+    .option:has(input:focus-visible) { outline: 3px solid #9db5ff; outline-offset: 2px; }
+    .option input { width: 18px; height: 18px; margin: 0; accent-color: #426de0; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+
+    button {
+      min-height: 48px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 12px;
+      background: #315fd4;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+
+    button:hover:not(:disabled) { background: #254fb9; transform: translateY(-1px); }
+    button:focus-visible { outline: 3px solid #9db5ff; outline-offset: 3px; }
+    button:disabled { background: #aab8d5; cursor: not-allowed; }
+    .result { margin-top: 24px; text-align: center; }
+    .result-score { margin: 14px 0 4px; color: #315fd4; font-size: clamp(3.5rem, 15vw, 5rem); font-weight: 800; letter-spacing: -.07em; line-height: 1; }
+    .result-copy { margin: 0; color: #52617b; font-size: 1.1rem; }
+    .review { margin: 26px 0 0; padding: 0; list-style: none; text-align: left; }
+    .review li { padding: 12px 0; border-top: 1px solid #edf0f5; color: #52617b; line-height: 1.5; }
+    .review strong { color: #263650; }
+    .correct { color: #14724a; }
+    .incorrect { color: #b44242; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <p class="eyebrow">A little world knowledge</p>
+    <h1>Capital Quest</h1>
+    <section id="welcome">
+      <p class="intro">Can you match the countries with their capitals? Take on 10 questions and see how you do.</p>
+      <button id="start-button" type="button">Start game</button>
+    </section>
+    <section id="game" hidden>
+      <div class="progress-row"><span id="round-label"></span><span>10 rounds</span></div>
+      <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+      <h2 class="question" id="question"></h2>
+      <div class="options" id="options" role="group" aria-label="Choose one capital"></div>
+      <div class="actions"><button id="next-button" type="button" disabled>Next question</button></div>
+    </section>
+    <section id="results" class="result" hidden>
+      <p class="eyebrow">Quiz complete</p>
+      <h2>Your result</h2>
+      <p class="result-score" id="percentage"></p>
+      <p class="result-copy" id="score-copy"></p>
+      <ul class="review" id="review"></ul>
+      <div class="actions"><button id="restart-button" type="button">Start new game</button></div>
+    </section>
+  </main>
+
+  <script>
+    const countries = [
+      { country: "Argentina", capital: "Buenos Aires" },
+      { country: "Australia", capital: "Canberra" },
+      { country: "Brazil", capital: "Brasilia" },
+      { country: "Canada", capital: "Ottawa" },
+      { country: "Chile", capital: "Santiago" },
+      { country: "China", capital: "Beijing" },
+      { country: "Denmark", capital: "Copenhagen" },
+      { country: "Egypt", capital: "Cairo" },
+      { country: "Finland", capital: "Helsinki" },
+      { country: "France", capital: "Paris" },
+      { country: "Germany", capital: "Berlin" },
+      { country: "Greece", capital: "Athens" },
+      { country: "India", capital: "New Delhi" },
+      { country: "Indonesia", capital: "Jakarta" },
+      { country: "Ireland", capital: "Dublin" },
+      { country: "Italy", capital: "Rome" },
+      { country: "Japan", capital: "Tokyo" },
+      { country: "Kenya", capital: "Nairobi" },
+      { country: "Mexico", capital: "Mexico City" },
+      { country: "Morocco", capital: "Rabat" },
+      { country: "Nepal", capital: "Kathmandu" },
+      { country: "New Zealand", capital: "Wellington" },
+      { country: "Nigeria", capital: "Abuja" },
+      { country: "Norway", capital: "Oslo" },
+      { country: "Peru", capital: "Lima" },
+      { country: "Portugal", capital: "Lisbon" },
+      { country: "South Korea", capital: "Seoul" },
+      { country: "Spain", capital: "Madrid" },
+      { country: "Sweden", capital: "Stockholm" },
+      { country: "Thailand", capital: "Bangkok" },
+      { country: "Turkey", capital: "Ankara" },
+      { country: "Ukraine", capital: "Kyiv" },
+      { country: "United Kingdom", capital: "London" },
+      { country: "United States", capital: "Washington, D.C." },
+      { country: "Vietnam", capital: "Hanoi" }
+    ];
+
+    const welcome = document.querySelector("#welcome");
+    const game = document.querySelector("#game");
+    const results = document.querySelector("#results");
+    const roundLabel = document.querySelector("#round-label");
+    const progress = document.querySelector("[role='progressbar']");
+    const progressFill = document.querySelector("#progress-fill");
+    const question = document.querySelector("#question");
+    const options = document.querySelector("#options");
+    const nextButton = document.querySelector("#next-button");
+    const answers = [];
+    let questions = [];
+    let round = 0;
+
+    function shuffled(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame() {
+      questions = shuffled(countries).slice(0, 10);
+      answers.length = 0;
+      round = 0;
+      welcome.hidden = true;
+      results.hidden = true;
+      game.hidden = false;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const item = questions[round];
+      const distractors = shuffled(countries.filter(entry => entry.capital !== item.capital))
+        .slice(0, 3)
+        .map(entry => entry.capital);
+      const choices = shuffled([item.capital, ...distractors]);
+      roundLabel.textContent = `Question ${round + 1} of 10`;
+      progress.setAttribute("aria-valuenow", String(round));
+      progressFill.style.width = `${round * 10}%`;
+      question.textContent = `What is the capital of ${item.country}?`;
+      options.replaceChildren();
+
+      choices.forEach((choice, index) => {
+        const label = document.createElement("label");
+        label.className = "option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "capital-choice";
+        checkbox.value = choice;
+        checkbox.setAttribute("aria-label", choice);
+        checkbox.addEventListener("change", () => {
+          options.querySelectorAll("input").forEach(input => {
+            if (input !== checkbox) input.checked = false;
+          });
+          nextButton.disabled = !checkbox.checked;
+        });
+        const text = document.createElement("span");
+        text.textContent = choice;
+        label.append(checkbox, text);
+        options.append(label);
+      });
+
+      nextButton.textContent = round === 9 ? "See my results" : "Next question";
+      nextButton.disabled = true;
+      options.querySelector("input").focus();
+    }
+
+    function showResults() {
+      const correct = answers.filter((answer, index) => answer === questions[index].capital).length;
+      const percentage = Math.round((correct / questions.length) * 100);
+      game.hidden = true;
+      results.hidden = false;
+      document.querySelector("#percentage").textContent = `${percentage}%`;
+      document.querySelector("#score-copy").textContent = `${correct} out of 10 correct`;
+      document.querySelector("#review").innerHTML = questions.map((item, index) => {
+        const answer = answers[index];
+        const isCorrect = answer === item.capital;
+        const status = isCorrect ? "Correct" : `Your answer: ${answer}`;
+        return `<li><strong>${item.country}</strong> — ${item.capital}<br><span class="${isCorrect ? "correct" : "incorrect"}">${status}</span></li>`;
+      }).join("");
+      document.querySelector("#restart-button").focus();
+    }
+
+    nextButton.addEventListener("click", () => {
+      const selected = options.querySelector("input:checked");
+      if (!selected) return;
+      answers.push(selected.value);
+      if (round === 9) {
+        showResults();
+        return;
+      }
+      round += 1;
+      showQuestion();
+    });
+
+    document.querySelector("#start-button").addEventListener("click", startGame);
+    document.querySelector("#restart-button").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
