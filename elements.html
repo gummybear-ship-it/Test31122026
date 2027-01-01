@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Element Quest</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17243b;
+      background: #f4f7fb;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at 15% 10%, #e8f0ff, transparent 35%), #f4f7fb;
+    }
+
+    .card {
+      width: min(100%, 560px);
+      padding: clamp(24px, 6vw, 44px);
+      border: 1px solid #e3e9f2;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 20px 60px #253c6414;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #526d9c;
+      font-size: .78rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.05em; }
+    .intro, .hint { color: #63718a; line-height: 1.6; }
+    .intro { margin: 14px 0 28px; }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 10px;
+      color: #52617b;
+      font-size: .9rem;
+      font-weight: 650;
+    }
+
+    .progress-track { height: 8px; overflow: hidden; border-radius: 99px; background: #e9eef6; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: #426de0; transition: width 180ms ease; }
+    .question { margin: 28px 0 20px; font-size: 1.35rem; line-height: 1.35; }
+
+    .answer-input {
+      width: 100%;
+      min-height: 58px;
+      padding: 13px 16px;
+      border: 1px solid #dfe6f0;
+      border-radius: 13px;
+      color: #263650;
+      font: inherit;
+    }
+
+    .answer-input:focus-visible { outline: 3px solid #9db5ff; outline-offset: 2px; border-color: #426de0; }
+    .hint { margin: 9px 0 0; font-size: .9rem; }
+
+    .game-status {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 14px 0 0;
+      color: #52617b;
+      font-size: .9rem;
+      font-weight: 650;
+      text-align: center;
+    }
+
+    .timer, .preliminary-score { margin: 0; }
+    .preliminary-score { color: #315fd4; }
+    .feedback { min-height: 1.5em; margin: 14px 0 0; font-weight: 650; text-align: center; }
+    .correct { color: #14724a; }
+    .incorrect { color: #b44242; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+
+    button {
+      min-height: 48px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 12px;
+      background: #315fd4;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+
+    button:hover:not(:disabled) { background: #254fb9; transform: translateY(-1px); }
+    button:focus-visible { outline: 3px solid #9db5ff; outline-offset: 3px; }
+    button:disabled { background: #aab8d5; cursor: not-allowed; }
+    .result { margin-top: 24px; text-align: center; }
+    .result-score { margin: 14px 0 4px; color: #315fd4; font-size: clamp(3.5rem, 15vw, 5rem); font-weight: 800; letter-spacing: -.07em; line-height: 1; }
+    .result-copy { margin: 0; color: #52617b; font-size: 1.1rem; }
+    .review { margin: 26px 0 0; padding: 0; list-style: none; text-align: left; }
+    .review li { padding: 12px 0; border-top: 1px solid #edf0f5; color: #52617b; line-height: 1.5; }
+    .review strong { color: #263650; }
+    .back-link { display: inline-block; margin-top: 24px; color: #315fd4; font-weight: 650; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="eyebrow">A little chemistry challenge</p>
+    <h1>Element Quest</h1>
+    <section id="welcome">
+      <p class="intro">Can you name the element from its atomic number? Take on 10 questions and see how many you know.</p>
+      <button id="start-button" type="button">Start game</button>
+      <p><a class="back-link" href="index.html">Play Capital Quest instead</a></p>
+    </section>
+    <section id="game" hidden>
+      <div class="progress-row"><span id="round-label"></span><span>10 rounds</span></div>
+      <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+      <h2 class="question" id="question"></h2>
+      <form id="answer-form">
+        <label class="hint" for="answer-input">Enter the element name or symbol</label>
+        <input class="answer-input" id="answer-input" name="answer" type="text" autocomplete="off" autocapitalize="words" required>
+        <p class="hint">A correct element symbol is accepted too.</p>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <div class="game-status">
+          <p class="timer" id="timer" role="timer" aria-live="off"></p>
+          <p class="preliminary-score" id="preliminary-score">Score: 0 / 10</p>
+        </div>
+        <div class="actions"><button id="submit-button" type="submit">Check answer</button><button id="next-button" type="button" hidden>Next question</button></div>
+      </form>
+    </section>
+    <section id="results" class="result" hidden>
+      <p class="eyebrow">Quiz complete</p>
+      <h2>Your result</h2>
+      <p class="result-score" id="percentage"></p>
+      <p class="result-copy" id="score-copy"></p>
+      <ul class="review" id="review"></ul>
+      <div class="actions"><button id="restart-button" type="button">Start new game</button></div>
+    </section>
+  </main>
+
+  <script>
+    const elements = [
+      ["Hydrogen", "H"], ["Helium", "He"], ["Lithium", "Li"], ["Beryllium", "Be"],
+      ["Boron", "B"], ["Carbon", "C"], ["Nitrogen", "N"], ["Oxygen", "O"],
+      ["Fluorine", "F"], ["Neon", "Ne"], ["Sodium", "Na"], ["Magnesium", "Mg"],
+      ["Aluminium", "Al"], ["Silicon", "Si"], ["Phosphorus", "P"], ["Sulfur", "S"],
+      ["Chlorine", "Cl"], ["Argon", "Ar"], ["Potassium", "K"], ["Calcium", "Ca"],
+      ["Scandium", "Sc"], ["Titanium", "Ti"], ["Vanadium", "V"], ["Chromium", "Cr"],
+      ["Manganese", "Mn"], ["Iron", "Fe"], ["Cobalt", "Co"], ["Nickel", "Ni"],
+      ["Copper", "Cu"], ["Zinc", "Zn"], ["Gallium", "Ga"], ["Germanium", "Ge"],
+      ["Arsenic", "As"], ["Selenium", "Se"], ["Bromine", "Br"], ["Krypton", "Kr"],
+      ["Rubidium", "Rb"], ["Strontium", "Sr"], ["Yttrium", "Y"], ["Zirconium", "Zr"],
+      ["Niobium", "Nb"], ["Molybdenum", "Mo"], ["Technetium", "Tc"], ["Ruthenium", "Ru"],
+      ["Rhodium", "Rh"], ["Palladium", "Pd"], ["Silver", "Ag"], ["Cadmium", "Cd"],
+      ["Indium", "In"], ["Tin", "Sn"], ["Antimony", "Sb"], ["Tellurium", "Te"],
+      ["Iodine", "I"], ["Xenon", "Xe"], ["Caesium", "Cs"], ["Barium", "Ba"],
+      ["Lanthanum", "La"], ["Cerium", "Ce"], ["Praseodymium", "Pr"], ["Neodymium", "Nd"],
+      ["Promethium", "Pm"], ["Samarium", "Sm"], ["Europium", "Eu"], ["Gadolinium", "Gd"],
+      ["Terbium", "Tb"], ["Dysprosium", "Dy"], ["Holmium", "Ho"], ["Erbium", "Er"],
+      ["Thulium", "Tm"], ["Ytterbium", "Yb"], ["Lutetium", "Lu"], ["Hafnium", "Hf"],
+      ["Tantalum", "Ta"], ["Tungsten", "W"], ["Rhenium", "Re"], ["Osmium", "Os"],
+      ["Iridium", "Ir"], ["Platinum", "Pt"], ["Gold", "Au"], ["Mercury", "Hg"],
+      ["Thallium", "Tl"], ["Lead", "Pb"], ["Bismuth", "Bi"], ["Polonium", "Po"],
+      ["Astatine", "At"], ["Radon", "Rn"], ["Francium", "Fr"], ["Radium", "Ra"],
+      ["Actinium", "Ac"], ["Thorium", "Th"], ["Protactinium", "Pa"], ["Uranium", "U"],
+      ["Neptunium", "Np"], ["Plutonium", "Pu"], ["Americium", "Am"], ["Curium", "Cm"],
+      ["Berkelium", "Bk"], ["Californium", "Cf"], ["Einsteinium", "Es"], ["Fermium", "Fm"],
+      ["Mendelevium", "Md"], ["Nobelium", "No"], ["Lawrencium", "Lr"], ["Rutherfordium", "Rf"],
+      ["Dubnium", "Db"], ["Seaborgium", "Sg"], ["Bohrium", "Bh"], ["Hassium", "Hs"],
+      ["Meitnerium", "Mt"], ["Darmstadtium", "Ds"], ["Roentgenium", "Rg"], ["Copernicium", "Cn"],
+      ["Nihonium", "Nh"], ["Flerovium", "Fl"], ["Moscovium", "Mc"], ["Livermorium", "Lv"],
+      ["Tennessine", "Ts"], ["Oganesson", "Og"]
+    ].map(([name, symbol], index) => ({ number: index + 1, name, symbol }));
+
+    const welcome = document.querySelector("#welcome");
+    const game = document.querySelector("#game");
+    const results = document.querySelector("#results");
+    const roundLabel = document.querySelector("#round-label");
+    const progress = document.querySelector("[role='progressbar']");
+    const progressFill = document.querySelector("#progress-fill");
+    const question = document.querySelector("#question");
+    const answerForm = document.querySelector("#answer-form");
+    const answerInput = document.querySelector("#answer-input");
+    const feedback = document.querySelector("#feedback");
+    const timer = document.querySelector("#timer");
+    const preliminaryScore = document.querySelector("#preliminary-score");
+    const submitButton = document.querySelector("#submit-button");
+    const nextButton = document.querySelector("#next-button");
+    const answers = [];
+    let questions = [];
+    let round = 0;
+    let timerInterval;
+    let questionDeadline;
+    const questionTimeLimit = 30;
+
+    function shuffled(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame() {
+      clearInterval(timerInterval);
+      questions = shuffled(elements).slice(0, 10);
+      answers.length = 0;
+      round = 0;
+      welcome.hidden = true;
+      results.hidden = true;
+      game.hidden = false;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      clearInterval(timerInterval);
+      const item = questions[round];
+      roundLabel.textContent = `Question ${round + 1} of 10`;
+      progress.setAttribute("aria-valuenow", String(round));
+      progressFill.style.width = `${round * 10}%`;
+      question.textContent = `Which element has atomic number ${item.number}?`;
+      answerInput.value = "";
+      answerInput.disabled = false;
+      submitButton.hidden = false;
+      submitButton.disabled = false;
+      nextButton.hidden = true;
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      updatePreliminaryScore();
+      questionDeadline = Date.now() + questionTimeLimit * 1000;
+      updateTimer();
+      timerInterval = setInterval(updateTimer, 250);
+      answerInput.focus();
+    }
+
+    function updateTimer() {
+      const remaining = Math.max(0, Math.ceil((questionDeadline - Date.now()) / 1000));
+      timer.textContent = `Time remaining: ${remaining} ${remaining === 1 ? "second" : "seconds"}`;
+      if (remaining === 0) recordAnswer(null);
+    }
+
+    function isCorrect(answer, item) {
+      const normalized = answer.trim().toLocaleLowerCase();
+      return normalized === item.name.toLocaleLowerCase() || normalized === item.symbol.toLocaleLowerCase();
+    }
+
+    function updatePreliminaryScore() {
+      const correct = answers.filter((answer, index) => answer !== null && isCorrect(answer, questions[index])).length;
+      preliminaryScore.textContent = `Score: ${correct} / 10`;
+    }
+
+    function recordAnswer(answer) {
+      if (answers.length > round) return;
+      clearInterval(timerInterval);
+      answers.push(answer);
+      answerInput.disabled = true;
+      submitButton.hidden = true;
+      updatePreliminaryScore();
+      const item = questions[round];
+      const correct = answer !== null && isCorrect(answer, item);
+      feedback.textContent = answer === null
+        ? `Time's up. The answer was ${item.name} (${item.symbol}).`
+        : correct
+          ? `Correct! ${item.name} (${item.symbol}).`
+          : `Not quite. The answer was ${item.name} (${item.symbol}).`;
+      feedback.classList.add(correct ? "correct" : "incorrect");
+      nextButton.textContent = round === 9 ? "See my results" : "Next question";
+      nextButton.hidden = false;
+      nextButton.focus();
+    }
+
+    function advanceQuestion() {
+      if (round === 9) {
+        showResults();
+        return;
+      }
+      round += 1;
+      showQuestion();
+    }
+
+    function showResults() {
+      clearInterval(timerInterval);
+      const correct = answers.filter((answer, index) => answer !== null && isCorrect(answer, questions[index])).length;
+      const percentage = Math.round((correct / questions.length) * 100);
+      game.hidden = true;
+      results.hidden = false;
+      document.querySelector("#percentage").textContent = `${percentage}%`;
+      document.querySelector("#score-copy").textContent = `${correct} out of 10 correct`;
+      const review = document.querySelector("#review");
+      review.replaceChildren();
+      questions.forEach((item, index) => {
+        const answer = answers[index];
+        const isAnswerCorrect = answer !== null && isCorrect(answer, item);
+        const entry = document.createElement("li");
+        const prompt = document.createElement("strong");
+        prompt.textContent = `${item.number}. ${item.name} (${item.symbol})`;
+        const result = document.createElement("span");
+        result.className = isAnswerCorrect ? "correct" : "incorrect";
+        result.textContent = answer === null ? "No answer (time expired)" : isAnswerCorrect ? "Correct" : `Your answer: ${answer}`;
+        entry.append(prompt, document.createElement("br"), result);
+        review.append(entry);
+      });
+      document.querySelector("#restart-button").focus();
+    }
+
+    answerForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!answerForm.reportValidity()) return;
+      recordAnswer(answerInput.value.trim());
+    });
+
+    nextButton.addEventListener("click", advanceQuestion);
+    document.querySelector("#start-button").addEventListener("click", startGame);
+    document.querySelector("#restart-button").addEventListener("click", startGame);
+  </script>
+</body>
+</html>
