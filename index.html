@@ -80,7 +80,20 @@
     .option:has(input:checked) { border-color: #426de0; background: #f1f5ff; }
     .option:has(input:focus-visible) { outline: 3px solid #9db5ff; outline-offset: 2px; }
     .option input { width: 18px; height: 18px; margin: 0; accent-color: #426de0; }
-    .timer { margin: 14px 0 0; color: #52617b; font-size: .9rem; font-weight: 650; text-align: center; }
+    .game-status {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 14px 0 0;
+      color: #52617b;
+      font-size: .9rem;
+      font-weight: 650;
+      text-align: center;
+    }
+    .timer { margin: 0; }
+    .preliminary-score { margin: 0; color: #315fd4; }
     .actions { display: flex; justify-content: flex-end; margin-top: 24px; }
 
     button {
@@ -126,7 +139,10 @@
       <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
       <h2 class="question" id="question"></h2>
       <div class="options" id="options" role="group" aria-label="Choose one capital"></div>
-      <p class="timer" id="timer" role="timer" aria-live="off"></p>
+      <div class="game-status">
+        <p class="timer" id="timer" role="timer" aria-live="off"></p>
+        <p class="preliminary-score" id="preliminary-score">Score: 0 / 10</p>
+      </div>
       <div class="actions"><button id="next-button" type="button" disabled>Next question</button></div>
     </section>
     <section id="results" class="result" hidden>
@@ -187,6 +203,7 @@
     const question = document.querySelector("#question");
     const options = document.querySelector("#options");
     const timer = document.querySelector("#timer");
+    const preliminaryScore = document.querySelector("#preliminary-score");
     const nextButton = document.querySelector("#next-button");
     const answers = [];
     let questions = [];
@@ -250,6 +267,7 @@
 
       nextButton.textContent = round === 9 ? "See my results" : "Next question";
       nextButton.disabled = true;
+      updatePreliminaryScore();
       questionDeadline = Date.now() + questionTimeLimit * 1000;
       updateTimer();
       timerInterval = setInterval(updateTimer, 250);
@@ -263,6 +281,11 @@
         const selected = options.querySelector("input:checked");
         advanceQuestion(selected ? selected.value : null);
       }
+    }
+
+    function updatePreliminaryScore() {
+      const correct = answers.filter((answer, index) => answer === questions[index].capital).length;
+      preliminaryScore.textContent = `Score: ${correct} / 10`;
     }
 
     function advanceQuestion(answer) {
